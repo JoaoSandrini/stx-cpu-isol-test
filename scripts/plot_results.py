@@ -7,12 +7,14 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
 OUT_DIR = ROOT / "plots"
 OUT_DIR.mkdir(exist_ok=True)
+PDF_DIR = OUT_DIR / "pdfs"
+PDF_DIR.mkdir(exist_ok=True)
 
 FILES = [
     (RESULTS_DIR / "results-isol-on-single.json", "Baseline - Isolation ON"),
     (RESULTS_DIR / "results-isol-off-single.json", "Baseline - Isolation OFF"),
-    (RESULTS_DIR / "results-isol-on-concurrent-stress.json", "CPU Stress - Isolation ON"),
-    (RESULTS_DIR / "results-isol-off-concurrent-stress.json", "CPU Stress - Isolation OFF"),
+    (RESULTS_DIR / "results-isol-on-concurrent-stress.json", "CPU Contention - Isolation ON"),
+    (RESULTS_DIR / "results-isol-off-concurrent-stress.json", "CPU Contention - Isolation OFF"),
 ]
 
 METRIC_KEY = "http_req_duration"
@@ -58,13 +60,16 @@ def plot_timeseries(all_vals, labels):
         ax.scatter(range(len(vals)), vals, s=6, alpha=0.6, color=c)
         ax.set_title(label)
         ax.set_xlabel('Request Number')
-        ax.set_ylabel('HTTP Req. Duration (ms)')
+        ax.set_ylabel('HTTP Req. Response Time (ms)')
         ax.grid(alpha=0.2)
     fig.tight_layout()
-    out = OUT_DIR / 'requests_timeseries.png'
-    fig.savefig(out)
+    base = 'requests_timeseries'
+    out_png = OUT_DIR / f'{base}.png'
+    out_pdf = PDF_DIR / f'{base}.pdf'
+    fig.savefig(out_png)
+    fig.savefig(out_pdf)
     plt.close(fig)
-    print(f'Wrote timeseries plot: {out}')
+    print(f'Wrote timeseries plots: {out_png}, {out_pdf}')
 
 
 def plot_grouped_strip(all_vals, labels):
@@ -78,19 +83,22 @@ def plot_grouped_strip(all_vals, labels):
             continue
         xs = np.random.normal(loc=x[i], scale=jitter, size=len(vals))
         plt.scatter(xs, vals, s=10, color=colors[i % len(colors)], alpha=0.6, label=labels[i])
-    plt.xticks(x, ['Baseline', 'Baseline', 'CPU Stress', 'CPU Stress'])
+    plt.xticks(x, ['Baseline', 'Baseline', 'CPU Contention', 'CPU Contention'])
     from matplotlib.lines import Line2D
     legend_elems = [Line2D([0], [0], marker='o', color='w', label='Isolation ON', markerfacecolor=colors[0], markersize=8),
                     Line2D([0], [0], marker='o', color='w', label='Isolation OFF', markerfacecolor=colors[1], markersize=8)]
     plt.legend(handles=legend_elems, title='CPU Core Isolation')
-    plt.ylabel('HTTP Req. Duration (ms)')
-    plt.title('Per-request durations — Baseline and CPU Stress)')
+    plt.ylabel('HTTP Req. Response Time (ms)')
+    plt.title('Per-request response times — Baseline and CPU Contention')
     plt.grid(alpha=0.2)
-    out = OUT_DIR / 'requests_grouped_strip.png'
+    base = 'requests_grouped_strip'
+    out_png = OUT_DIR / f'{base}.png'
+    out_pdf = PDF_DIR / f'{base}.pdf'
     plt.tight_layout()
-    plt.savefig(out)
+    plt.savefig(out_png)
+    plt.savefig(out_pdf)
     plt.close()
-    print(f'Wrote grouped strip plot: {out}')
+    print(f'Wrote grouped strip plots: {out_png}, {out_pdf}')
 
 
 def plot_histograms(all_vals, labels):
@@ -116,12 +124,15 @@ def plot_histograms(all_vals, labels):
         ax.set_title(label)
         ax.set_ylabel('count')
         ax.grid(alpha=0.15)
-    axes[-1].set_xlabel('HTTP Req. Duration (ms)')
+    axes[-1].set_xlabel('HTTP Req. Response Time (ms)')
     fig.tight_layout()
-    out = OUT_DIR / 'requests_histogram.png'
-    fig.savefig(out)
+    base = 'requests_histogram'
+    out_png = OUT_DIR / f'{base}.png'
+    out_pdf = PDF_DIR / f'{base}.pdf'
+    fig.savefig(out_png)
+    fig.savefig(out_pdf)
     plt.close(fig)
-    print(f'Wrote histogram plot: {out}')
+    print(f'Wrote histogram plots: {out_png}, {out_pdf}')
 
 def freedman_diaconis_bins(data):
     q25, q75 = np.percentile(data, [25, 75])
@@ -153,20 +164,23 @@ def plot_cdfs(all_vals, labels):
             print(f'No data for {out_name}, skipping')
             return
         plt.xscale('log')
-        plt.xlabel('HTTP Req. Duration (ms)')
+        plt.xlabel('HTTP Req. Response Time (ms)')
         plt.ylabel('CDF')
         plt.title(title)
         plt.grid(alpha=0.15)
         plt.legend()
-        out = OUT_DIR / out_name
+        base = out_name.rsplit('.', 1)[0]
+        out_png = OUT_DIR / f'{base}.png'
+        out_pdf = PDF_DIR / f'{base}.pdf'
         plt.tight_layout()
-        plt.savefig(out)
+        plt.savefig(out_png)
+        plt.savefig(out_pdf)
         plt.close()
-        print(f'Wrote CDF plot: {out}')
+        print(f'Wrote CDF plots: {out_png}, {out_pdf}')
 
     _draw([0, 1], 'requests_cdf_baseline.png', 'CDF — Baseline (Isolation ON vs OFF)')
 
-    _draw([2, 3], 'requests_cdf_stress.png', 'CDF — CPU Stress (Isolation ON vs OFF)')
+    _draw([2, 3], 'requests_cdf_stress.png', 'CDF — CPU Contention (Isolation ON vs OFF)')
 
 
 def main():
